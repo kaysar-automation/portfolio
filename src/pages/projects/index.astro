@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { getProjects, u } from '../../lib/projects';
+import { site, moreProjects, formHref, formAttrs } from '../../data';
+const all = await getProjects();
+const cats = [...new Set(all.map((p) => p.data.category))].sort();
+const desc = `Browse ${all.length} n8n automation demonstrations. Each has a video, why it matters, how it works and how it helps the business.`;
+const jsonld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: 'Home', item: new URL(u('/'), Astro.site).href },
+  { '@type': 'ListItem', position: 2, name: 'Projects', item: new URL(u('/projects/'), Astro.site).href }] }];
+---
+<Base title={`n8n Automation Projects | ${site.brand}`} description={desc} path={u('/projects/')} jsonld={jsonld}>
+  <header class="phead"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={u('/')}>Home</a></li><li aria-current="page">Projects</li></ol></nav>
+    <h1>Projects</h1><p style="max-width:52ch;margin-top:1rem;color:#d9e2d8">Each project has a demonstration video and a short explanation of why it matters, how it works and how it helps the business. All are portfolio demonstrations.</p>
+  </div></header>
+  <section style="padding-top:2.5rem"><div class="wrap">
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search projects, tools, categories…" aria-label="Search projects" />
+      <div class="chips" role="group" aria-label="Filter by category">
+        <button type="button" aria-pressed="true" data-c="">All</button>
+        {cats.map((c) => <button type="button" aria-pressed="false" data-c={c}>{c}</button>)}
+      </div>
+    </div>
+    <p id="count" class="muted" aria-live="polite" style="margin-bottom:1rem"></p>
+    <div class="grid" id="g">{all.map((p, i) => <ProjectCard p={p} i={i % 6} />)}
+      <div class="card svc more-card rv"><span class="ico plus" aria-hidden="true">+</span><h3>{moreProjects.title}</h3><p>{moreProjects.text}</p><p style="font-weight:600;color:var(--ink)">{moreProjects.note}</p><a class="btn sm" href={formHref} {...formAttrs}>{moreProjects.button} <b aria-hidden="true">→</b></a></div>
+    </div>
+    <div class="empty" id="none" hidden><strong>No projects match.</strong><p class="muted" style="margin:.4rem 0 0">Try a different word or choose “All”.</p></div>
+  </div></section>
+  <script is:inline>
+    (function(){
+      var q=document.getElementById('q'),cards=[].slice.call(document.querySelectorAll('#g .pc')),cat='',btns=[].slice.call(document.querySelectorAll('.chips button')),n=document.getElementById('count'),none=document.getElementById('none');
+      function run(){var s=q.value.trim().toLowerCase(),c=0;cards.forEach(function(el){var ok=(!cat||el.dataset.cat===cat)&&(!s||el.dataset.hay.indexOf(s)>-1);el.hidden=!ok;if(ok){c++;el.classList.add('in')}});
+        n.textContent='Showing '+c+' of '+cards.length+' projects';none.hidden=c>0}
+      q.addEventListener('input',run);
+      btns.forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.c;btns.forEach(function(x){x.setAttribute('aria-pressed',x===b)});run()})});run();
+    })();
+  </script>
+</Base>

@@ -1,0 +1,70 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { getProjects, parseSections, relatedOf, u } from '../../lib/projects';
+import { site, formHref, formAttrs, deliverables } from '../../data';
+
+export async function getStaticPaths() {
+  const all = await getProjects();
+  return all.map((p) => ({ params: { slug: p.data.slug }, props: { p, all } }));
+}
+const { p, all } = Astro.props;
+const d = p.data;
+const sections = parseSections(p.body);
+const rel = relatedOf(p, all);
+const path = u(`/projects/${d.slug}/`);
+const abs = (x: string) => new URL(x, Astro.site).href;
+const title = d.seoTitle || `${d.title} | n8n Automation Demonstration`;
+const desc = d.seoDescription || d.description;
+const jsonld = [
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: abs(u('/')) },
+    { '@type': 'ListItem', position: 2, name: 'Projects', item: abs(u('/projects/')) },
+    { '@type': 'ListItem', position: 3, name: d.title, item: abs(path) }] },
+  { '@context': 'https://schema.org', '@type': 'CreativeWork', name: d.title, description: desc, image: abs(u(d.thumbnail)), url: abs(path), keywords: d.technologies.join(', '), genre: d.category,
+    author: { '@type': 'Person', name: site.name } },
+];
+const isDemo = /practice|demonstration/i.test(d.projectType);
+---
+<Base title={title} description={desc} path={path} image={d.thumbnail} type="article" jsonld={jsonld}>
+  <header class="phead"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={u('/')}>Home</a></li><li><a href={u('/projects/')}>Projects</a></li><li aria-current="page">{d.title}</li></ol></nav>
+    <div class="tags" style="margin-bottom:1rem"><span class="tag a">{d.projectType}</span><span class="tag">{d.category}</span>{d.difficulty && <span class="tag">{d.difficulty}</span>}</div>
+    <h1 style="font-size:clamp(2rem,5vw,3.3rem)">{d.title}</h1>
+    <p style="max-width:60ch;margin-top:1rem;color:#d9e2d8;font-size:1.1rem">{d.description}</p>
+    <div class="row" style="margin-top:1.5rem">
+      {d.workflowFile && <a class="btn ghost sm" href={u(d.workflowFile)} download>Download workflow JSON</a>}
+      {d.github && <a class="btn ghost sm" href={d.github} target="_blank" rel="noopener noreferrer">View on GitHub</a>}
+    </div>
+  </div></header>
+
+  <section style="padding-top:2.5rem"><div class="wrap">
+    {isDemo && <p class="note" style="margin-bottom:1.6rem">Portfolio demonstration: built to show how this kind of automation works. It is not a delivered client project.</p>}
+    <div class="demo-grid">
+      <div class="demo-media">
+        {d.video
+          ? <video controls preload="metadata" playsinline poster={u(d.thumbnail)} aria-label={`Demonstration video: ${d.title}`}><source src={u(d.video)} type="video/mp4" />Your browser cannot play this video. <a href={u(d.video)}>Download the video</a>.</video>
+          : <img src={u(d.thumbnail)} alt={`Thumbnail for ${d.title}`} width="1280" height="720" />}
+        <div class="tags" style="margin-top:1rem">{d.technologies.map((t) => <span class="tag a">{t}</span>)}</div>
+      </div>
+      <article class="demo-text">
+        {sections.map((s) => <section class="dsec" id={s.id}>{s.title && <h2>{s.title}</h2>}<div class="prose" set:html={s.html} /></section>)}
+        <div class="cta-end"><p style="margin:0">Need something similar automated?</p><a class="btn amber sm" href={formHref} {...formAttrs}>Request an Automation Project <b aria-hidden="true">→</b></a></div>
+      </article>
+    </div>
+
+    {d.screenshots.length > 0 && <div class="sec" id="workflow-diagram" style="margin-top:3rem"><h2>Workflow diagram and screenshots</h2>
+      {d.screenshots.map((s, i) => <figure class="shot"><img src={u(s)} alt={`Workflow diagram ${i + 1} for ${d.title}`} loading="lazy" decoding="async" /></figure>)}</div>}
+
+    <div class="sec" id="project-deliverables" style="margin-top:3.5rem"><h2>Project Deliverables</h2>
+      <p class="prose">If we agree on a similar project, this is what you can receive once it is completed:</p>
+      <ul class="deliv">{deliverables.map((x) => <li>{x}</li>)}</ul>
+      <p class="muted" style="font-size:.92rem;max-width:72ch">Final deliverables are confirmed in the project agreement, and I only promise what is included in the agreed scope. Ongoing maintenance, monitoring and extra features are not included unless separately agreed.</p>
+    </div>
+  </div></section>
+
+  {rel.length > 0 && <section class="dark"><div class="wrap">
+    <div class="head"><div><span class="kicker">Keep exploring</span><h2>Related projects</h2></div><a class="btn amber sm" href={u('/projects/')}>All projects <b aria-hidden="true">→</b></a></div>
+    <div class="grid">{rel.map((r, i) => <div style="color:var(--ink)"><ProjectCard p={r} i={i} /></div>)}</div>
+  </div></section>}
+</Base>

@@ -1,0 +1,170 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import { site, services, moreService, moreProjects, projectsIntro, skillGroups, tools, steps, slogan, policy, formHref, formAttrs } from '../data';
+import * as si from 'simple-icons';
+import { getProjects, u } from '../lib/projects';
+
+const all = await getProjects();
+const shown = all.slice(0, 8); // first 8 projects, in the order set by each project's "order" number
+const svc = services.filter((s) => s.enabled);
+const words = site.tagline.split(' ');
+const socials = site.socials.filter((s) => s.url);
+const n8n = si.siN8n;
+const band = ['n8n Workflows', 'Lead Management', 'Google Sheets', 'Email Notifications', 'Support Tickets', 'Appointments'];
+const gs = si.siGooglesheets; const gm = si.siGmail;
+const flow = [
+  { k: 'Trigger', t: 'New lead arrives', x: 27, y: 16, d: '0s', ic: 'user' },
+  { k: 'Action', t: 'Google Sheets', x: 73, y: 38, d: '-1.3s', ic: 'sheets' },
+  { k: 'Condition', t: 'IF condition', x: 27, y: 62, d: '-2.6s', ic: 'if' },
+  { k: 'Action', t: 'Email sent', x: 73, y: 84, d: '-3.9s', ic: 'mail' },
+];
+const jsonld: object[] = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: `${site.name} | n8n Workflow Automation`, url: new URL(u('/'), Astro.site).href, description: site.description },
+  { '@context': 'https://schema.org', '@type': 'Person', name: site.name, jobTitle: 'n8n Workflow Automation Freelancer', url: new URL(u('/'), Astro.site).href, ...(socials.length ? { sameAs: socials.map((s) => s.url) } : {}) },
+];
+---
+<Base title={site.pageTitle} description={site.description} path={u('/')} jsonld={jsonld}>
+  <section class="hero" id="home" aria-labelledby="h1">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="badge">Hello there, I’m {site.name}</span>
+        <h1 id="h1">{words.map((w, i) => <><span class="w" style={`--i:${i}`}>{w}</span>{' '}</>)}</h1>
+        <div class="lead">{site.intro.map((p) => <p>{p}</p>)}</div>
+        <div class="row">
+          <a class="btn amber" href="#projects">Explore My Projects <b aria-hidden="true">→</b></a>
+          <a class="btn ghost" href={formHref} {...formAttrs}>Let’s Work Together</a>
+        </div>
+      </div>
+      <div class="visual" role="img" aria-label="Workflow diagram: a new lead arrives, is saved to Google Sheets, is checked by an IF condition, and an email is sent.">
+        <svg class="lines" viewBox="0 0 500 500" aria-hidden="true">
+          <path d="M135 80C250 80 250 190 365 190" /><path d="M365 190C250 190 250 310 135 310" /><path d="M135 310C250 310 250 420 365 420" />
+        </svg>
+        {flow.map((n) => <div class="fnode" style={`left:${n.x}%;top:${n.y}%;--d:${n.d}`} aria-hidden="true">
+          <span class="fi">
+            {n.ic === 'user' && <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="#2d4a32"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#2d4a32"/></svg>}
+            {n.ic === 'sheets' && <svg viewBox="0 0 24 24"><path d={gs.path} fill={`#${gs.hex}`} /></svg>}
+            {n.ic === 'if' && <svg viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12z" fill="#f8a81b"/></svg>}
+            {n.ic === 'mail' && <svg viewBox="0 0 24 24"><path d={gm.path} fill={`#${gm.hex}`} /></svg>}
+          </span>
+          <span class="ft"><small>{n.k}</small><b>{n.t}</b></span>
+        </div>)}
+      </div>
+    </div>
+  </section>
+  <div class="band-wrap" aria-hidden="true"><div class="band"><div class="track">
+    {[0, 1].map(() => band.map((b) => <><span>{b}</span><span>✱</span></>))}
+  </div></div></div>
+
+  <section class="after-band" id="projects">
+    <div class="wrap">
+      <div class="head rv" style="margin-bottom:2rem"><div style="max-width:62ch"><span class="kicker">Featured Projects</span><h2>{projectsIntro.title}</h2>
+        {projectsIntro.paragraphs.map((t) => <p class="muted" style="margin:1rem 0 0">{t}</p>)}</div></div>
+      <div class="grid g4">{shown.map((p, i) => <ProjectCard p={p} i={i % 4} />)}</div>
+      <div class="more-banner rv">
+        <span class="ico plus" aria-hidden="true">+</span>
+        <div class="mb-text"><h3>{moreProjects.title}</h3><p>{moreProjects.text}</p><p style="margin-top:.5rem;font-weight:600;color:var(--ink)">{moreProjects.note}</p></div>
+        <div class="row mb-btns">
+          <a class="btn" href={u('/projects/')}>Browse all projects <b aria-hidden="true">→</b></a>
+          <a class="btn ghost" href={formHref} {...formAttrs}>{moreProjects.button}</a>
+        </div>
+      </div>
+      <p class="muted rv" style="margin:1.2rem 0 0;font-size:.92rem;text-align:center">These are portfolio demonstrations of how each automation works. None is paid client work.</p>
+    </div>
+  </section>
+
+  <section id="services" style="padding-top:0">
+    <div class="wrap">
+      <div class="head rv"><div><span class="kicker">Services</span><h2>What I Can Automate for You</h2></div></div>
+      <div class="grid svc-grid">
+        {svc.map((s, i) => <div class="card svc rv" style={`--i:${i % 3}`}><Icon name={s.icon} /><h3>{s.title}</h3><p>{s.text}</p>
+          <ul class="ex">{s.examples.map((e) => <li>{e}</li>)}</ul></div>)}
+        <div class="card svc more-card rv" style="--i:2">
+          <span class="ico plus" aria-hidden="true">+</span>
+          <h3>{moreService.title}</h3>
+          <p>{moreService.text}</p>
+          <a class="btn sm" href={formHref} {...formAttrs}>{moreService.button} <b aria-hidden="true">→</b></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dark" id="about">
+    <div class="wrap about about-solo">
+      <div class="rv">
+        <span class="kicker">About me</span>
+        <h2>{site.about.heading}</h2>
+        <div style="margin-top:1.2rem" class="muted">{site.about.paragraphs.map((p) => <p>{p}</p>)}</div>
+        <div class="stats"><div><b>{all.length}</b><span>Portfolio projects</span></div><div><b>{svc.length}</b><span>Services</span></div><div><b>{tools.length + 1}</b><span>Tools practiced</span></div></div>
+        <p class="note" style="background:rgba(248,168,27,.15);border-color:rgba(248,168,27,.5);color:#fbe7b8">{site.about.note}</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="wrap">
+      <div class="head rv"><div><span class="kicker">Tools</span><h2>Tools I Work With</h2></div><p class="muted" style="max-width:38ch;margin:0">n8n is my main platform. These are the apps I have practiced connecting it to in my learning projects.</p></div>
+      <div class="tools-grid">
+        <div class="core rv">
+          <svg viewBox="0 0 24 24" role="img" aria-label="n8n logo" width="84" height="84"><path d={n8n.path} fill={`#${n8n.hex}`} /></svg>
+          <h3>n8n</h3>
+          <p>My main automation platform. Every project on this site is built with it.</p>
+          <span class="tag a">Currently working with</span>
+        </div>
+        <ul class="logos">
+          {tools.map((t, i) => {
+            const ic = t.icon === 'slack' ? null : (si as any)[t.icon];
+            return <li class="logo-tile rv" style={`--i:${i % 4}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" width="40" height="40">
+                {t.icon === 'slack'
+                  ? <g><rect x="2" y="9.5" width="9" height="3.6" rx="1.8" fill="#36C5F0"/><circle cx="4.2" cy="6.6" r="1.8" fill="#36C5F0"/><rect x="10.9" y="2" width="3.6" height="9" rx="1.8" fill="#2EB67D"/><circle cx="17.4" cy="4.2" r="1.8" fill="#2EB67D"/><rect x="12.9" y="10.9" width="9" height="3.6" rx="1.8" fill="#ECB22E"/><circle cx="19.8" cy="17.4" r="1.8" fill="#ECB22E"/><rect x="9.5" y="12.9" width="3.6" height="9" rx="1.8" fill="#E01E5A"/><circle cx="6.6" cy="19.8" r="1.8" fill="#E01E5A"/></g>
+                  : ic && <path d={ic.path} fill={`#${ic.hex}`} />}
+              </svg>
+              <span>{t.name}</span>
+            </li>;
+          })}
+          <li class="logo-tile more rv"><b aria-hidden="true">+</b><span>More as I keep learning</span></li>
+        </ul>
+      </div>
+      <p class="muted" style="margin-top:1.2rem;font-size:.9rem">These tools were practiced in learning projects. They are not a list of client work.</p>
+
+      <h2 class="rv" style="margin:4rem 0 .5rem;font-size:clamp(1.5rem,3vw,2rem)">Technical Skills</h2>
+      <p class="muted rv" style="margin:0 0 1.6rem">Grouped honestly by where I am today.</p>
+      <div class="sk3">
+        {skillGroups.map((g, i) => <div class={`sk-card ${g.key} rv`} style={`--i:${i}`}>
+          <div class="sk-top"><span class="sk-mark" aria-hidden="true">{g.mark}</span><h3>{g.title}</h3></div>
+          <p class="sk-blurb">{g.blurb}</p>
+          <ul class="sk-list">{g.items.map((n) => <li>{n}</li>)}</ul>
+        </div>)}
+      </div>
+      <p class="muted" style="margin-top:1.4rem;font-size:.82rem">Logos are trademarks of their respective owners and are shown only to name the apps I use.</p>
+    </div>
+  </section>
+
+  <section class="soft-bg" id="how-i-work" style="background:var(--soft)">
+    <div class="wrap">
+      <div class="head rv"><div><span class="kicker">How I work</span><h2>A simple five-step process</h2></div><p class="slogan-s">{slogan}</p></div>
+      <ol class="steps">
+        {steps.map((s, i) => <li class="step rv" style={`--i:${i}`}><span class="num" aria-hidden="true">{i + 1}</span><h3>{s.t}</h3><p>{s.d}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="dark" id="contact">
+    <div class="wrap" style="max-width:820px;text-align:center">
+      <div class="rv">
+        <span class="kicker">Contact</span>
+        <h2>Have an Automation Project?</h2>
+        <p class="muted" style="margin:1.2rem auto 2rem;max-width:56ch">Need someone to automate repetitive business tasks? Tell me what you need, and I’ll review your project and get back to you with the next steps.</p>
+        <div class="row" style="justify-content:center"><a class="btn amber" href={formHref} {...formAttrs}>Request an Automation Project <b aria-hidden="true">→</b></a></div>
+        {socials.length > 0 && <div class="find-me"><p>Find me on</p><SocialLinks variant="pills" /></div>}
+        <div class="policy">
+          <p class="slogan">{slogan}</p>
+          <p>{policy}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

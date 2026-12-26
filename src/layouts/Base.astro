@@ -1,0 +1,79 @@
+---
+import '../styles/global.css';
+import { site, nav, footerNav, formHref, formAttrs } from '../data';
+import { u } from '../lib/projects';
+import SocialLinks from '../components/SocialLinks.astro';
+interface Props { title: string; description: string; path: string; image?: string; jsonld?: object[]; type?: string; hero?: boolean }
+const { title, description, path, image = site.shareImage, jsonld = [], type = 'website' } = Astro.props;
+const canonical = new URL(path, Astro.site).href;
+const img = new URL(u(image), Astro.site).href;
+const year = new Date().getFullYear();
+const socials = site.socials.filter((s) => s.url);
+const atHome = Astro.url.pathname === u('/');
+const current = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" href={u('/favicon.svg')} type="image/svg+xml" />
+  <meta name="theme-color" content="#2d4a32" />
+  <meta property="og:type" content={type} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={img} />
+  <meta property="og:site_name" content={`${site.name} · ${site.role}`} />
+  <meta name="twitter:card" content="summary" />
+  <script is:inline>document.documentElement.classList.add('js')</script>
+  {jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav"><div class="wrap">
+    <div class="nav-in">
+      <a class="logo" href={u('/')} aria-label={`${site.brand} home`}><i>{site.brand[0]}</i>{site.brand}<span style="color:var(--amber)">.</span></a>
+      <ul class="links" id="links">
+        {nav.map((n) => <li><a href={u(n.href)} aria-current={(n.href === '/' && atHome) ? 'page' : undefined}>{n.label}</a></li>)}
+        <li class="mob-only"><a class="btn amber sm" href={formHref} {...formAttrs}>Request an Automation Project <b aria-hidden="true">→</b></a></li>
+      </ul>
+      <a class="btn amber sm nav-cta" href={formHref} {...formAttrs}>Contact Me <b aria-hidden="true">↗</b></a>
+      <button class="menu-btn" aria-expanded="false" aria-controls="links" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+  </div></header>
+  <main id="main"><slot /></main>
+  <footer><div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="logo" href={u('/')} style="color:#fff"><i>{site.brand[0]}</i>{site.brand}<span style="color:var(--amber)">.</span></a>
+        <p style="margin-top:1rem;max-width:34ch">n8n Workflow Automation | Practical workflows that save time.</p>
+      </div>
+      <nav aria-label="Footer"><h3>Explore</h3><ul>{footerNav.map((n) => <li><a href={u(n.href)}>{n.label}</a></li>)}</ul></nav>
+      <div><h3>Connect</h3>
+        {site.email && <ul><li><a href={`mailto:${site.email}`}>Email</a></li></ul>}
+        <SocialLinks variant="footer" />
+      </div>
+    </div>
+    <p class="copy">© {year} {site.name}. All rights reserved. Projects shown are portfolio demonstrations.</p>
+  </div></footer>
+  <script is:inline>
+    (function(){
+      var b=document.querySelector('.menu-btn'),l=document.getElementById('links');
+      b.addEventListener('click',function(){var o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',o);l.classList.toggle('open',o)});
+      l.addEventListener('click',function(e){if(e.target.closest('a')){b.setAttribute('aria-expanded','false');l.classList.remove('open')}});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape'){b.setAttribute('aria-expanded','false');l.classList.remove('open')}});
+      var els=document.querySelectorAll('.rv');
+      if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}
+      var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{rootMargin:'0px 0px -8% 0px'});
+      els.forEach(function(e){io.observe(e)});
+      var h=document.querySelector('.hero'),m=window.matchMedia('(prefers-reduced-motion: reduce)');
+      if(h&&!m.matches){var t=false;addEventListener('scroll',function(){if(t)return;t=true;requestAnimationFrame(function(){h.style.setProperty('--py',Math.min(scrollY*.08,40)+'px');t=false})},{passive:true})}
+    })();
+  </script>
+  <style>.mob-only{display:none}@media(max-width:900px){.mob-only{display:block}}</style>
+</body>
+</html>
